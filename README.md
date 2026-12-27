@@ -1,6 +1,14 @@
 # Super UI · dsh-super-ui
 
-在 AI 回复区内渲染交互式 UI 的插件。无需等待，即时把你的选择发送给 AI，沟通更快；AI 运行中也能提交。
+[中文说明](#中文说明) · [English](#english)　|　[安装](#安装) · [Install](#install) · [Releases](../../releases)
+
+**在 DeepSeek Harness 的 AI 回复里直接点选，一次提交。** AI 还在运行时也能提交，聊天输入框里的草稿原样保留。
+
+**Pick answers right in a DeepSeek Harness reply.** Submit them together, even while the agent is working, without touching your draft.
+
+![图选示意：手绘风、像素风和卡通风三种小屋并排展示，中间的像素风被选中](docs/images/art-picker-mockup.png)
+
+*图选示意（非插件实拍） · Illustration picker (mockup) — [查看原图 / Full size](docs/images/art-picker-mockup.png)*
 
 ---
 
@@ -17,6 +25,10 @@
 - 问题与选项由 AI 按当前任务生成；内置五题「游戏需求」模板。
 - 选项定义为严格 JSON，不加载外部资源；无后端、无 API 密钥。
 - 约 18 kB，无第三方运行时依赖；跟随 DSH 深浅色主题，支持键盘操作，中英文界面。
+
+![记账 App 需求确认：单选界面风格和首页内容，多选记账方式和核心功能](docs/images/expense-app.png)
+
+*记账 App 需求确认 · Expense tracker brief — [查看原图 / Full size](docs/images/expense-app.png)*
 
 ## 提交行为
 
@@ -45,6 +57,14 @@
 > 把需要我决定的问题和选项铺在回复里让我选，先不要开始开发。
 
 插件会向 AI 注册 `super-ui` 技能，说明何时输出选项及其 JSON 格式。选完后可展开「查看将发送的内容」预览，再点「统一提交」。收到回执后按钮变为「已提交」并锁定；需要更改时让 AI 重新生成一组选项。
+
+### 交互示例
+
+**单选和多选可以放在同一条回复里。** 这份 README 的配图方案就是用 Super UI 选的：先选「三张静态截图」，再勾选想展示的功能。
+
+![README 展示方案：已选中三张静态截图和真实软件界面，并勾选了四项功能](docs/images/readme-choices.png)
+
+遇到难用文字说清的美术风格，可以让 AI 加一道图选题。`art` 提供三幅内置小屋插画，不支持外部图片。页首仅示意选择方式，实际插画和布局有所不同。
 
 ## 定义选项
 
@@ -82,7 +102,9 @@ Node.js 22.8+，无运行时依赖。修改 `src/` 后运行 `node build.mjs`，
 
 # English
 
-A plugin that renders interactive UI inside the AI's reply. No waiting — your choices reach the AI instantly, for faster communication. Submit even while the AI is running.
+Super UI turns questions in a DeepSeek Harness reply into a form. Select one answer, check several options, or add a note, then send everything without replacing your chat draft.
+
+[Illustration picker (mockup)](docs/images/art-picker-mockup.png) · [Expense tracker brief](docs/images/expense-app.png) · [Selected answers for this README](docs/images/readme-choices.png)
 
 ## Features
 
