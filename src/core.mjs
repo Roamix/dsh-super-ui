@@ -18,6 +18,12 @@ export function createEngine() {
     check(!/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u.test(s));
     return s.trim();
   }
+  // The invisible and control characters line() refuses, minus the newline and
+  // tab a text answer legitimately contains. Titles and options come from the
+  // model and are rejected outright; a text answer is user input, so it is
+  // cleaned instead — describe() runs during render and must never throw on
+  // what someone typed or pasted.
+  const hiddenInText = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/gu;
   function parse(code) {
     check(typeof code === 'string' && code.length <= 18000);
     const src = JSON.parse(code);
@@ -50,7 +56,7 @@ export function createEngine() {
         value = f.options.filter(x => a.includes(x)).join(t('join'));
       } else if (f.type === 'text') {
         check(typeof a === 'string' && a.length <= 1200);
-        value = a.trim().replace(/\r?\n/g, '\n  ');
+        value = a.replace(hiddenInText, '').trim().replace(/\r?\n/g, '\n  ');
       } else {
         check(a === '' || f.options.includes(a));
         value = a;
@@ -119,7 +125,9 @@ export function createEngine() {
     cache.set(key, value);
     if (cache.size > 100) {
       for (const [k, v] of cache) {
-        if (k !== key && !v.active()) cache.delete(k);
+        // A submitted form is never evicted: remounting it as editable would let
+        // the same card be sent a second time.
+        if (k !== key && !v.active() && v.snapshot().phase !== 'sent') cache.delete(k);
         if (cache.size <= 100) break;
       }
     }

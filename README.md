@@ -24,7 +24,7 @@
 - 每组 1–12 题：单选、多选、图选、多行文本；可单独清除某题或整体重置。
 - 问题与选项由 AI 按当前任务生成；内置五题「游戏需求」模板。
 - 选项定义为严格 JSON，不加载外部资源；无后端、无 API 密钥。
-- 约 18 kB，无第三方运行时依赖；跟随 DSH 深浅色主题，支持键盘操作，中英文界面。
+- 安装包约 19 kB（解压约 43 kB，其中 client.js 约 24 kB），无第三方运行时依赖；跟随 DSH 深浅色主题，支持键盘操作，中英文界面。
 
 ![记账 App 需求确认：单选界面风格和首页内容，多选记账方式和核心功能](docs/images/expense-app.png)
 
@@ -43,9 +43,9 @@
 
 ## 安装
 
-要求 DSH Desktop / Web `0.3.0-rc.5` 及以上的 0.3.x 版本（声明范围到 `0.4.0` 之前，实际只在 `0.3.0-rc.5` 上验证）、可发送消息的普通会话、Web Crypto（本地或 HTTPS）。
+要求 DSH Desktop / Web `0.3.0-rc.5` 及以上（声明范围 `^0.3.0-rc.5 || ^0.4.0-rc.1`）、可发送消息的普通会话、Web Crypto（本地或 HTTPS）、宿主提供的 React 18+（表单用到 `useId` 与 `useSyncExternalStore`）。`0.3.0-rc.5` 上做过完整验收；`0.4.0-rc.1` 上已实测可用。
 
-- **发行包：** 在 [Releases](../../releases) 下载 `dsh-super-ui-<版本>.tgz`，在 DSH「插件 → 添加插件」中选择该文件，或运行 `dsh plugin --profile desktop add ./dsh-super-ui-0.1.0.tgz`。
+- **发行包：** 在 [Releases](../../releases) 下载 `dsh-super-ui-<版本>.tgz`，在 DSH「插件 → 添加插件」中选择该文件，或运行 `dsh plugin --profile desktop add ./dsh-super-ui-0.1.1.tgz`。
 - **源码目录：** 在 DSH「插件 → 添加插件」中选择含 `package.json` 的目录，保留已构建的 `client.js`。目录安装会链接到原位置，之后不要移动该目录。
 
 无需构建、API 密钥或后端。
@@ -116,7 +116,7 @@ Super UI turns questions in a DeepSeek Harness reply into a form. Select one ans
 - 1–12 questions per set: single choice, multiple choice, illustration choice and multiline text; clear one answer or reset all.
 - Questions and options are composed by the AI for the task at hand; a five-question game-brief template is built in.
 - Strict JSON definitions with no external resources; no backend, no API key.
-- About 18 kB with no third-party runtime dependencies; follows the DSH theme, keyboard operable, Chinese and English UI.
+- About 19 kB packed (about 43 kB unpacked, of which client.js is about 24 kB) with no third-party runtime dependencies; follows the DSH theme, keyboard operable, Chinese and English UI.
 
 ## Submission behaviour
 
@@ -131,9 +131,9 @@ Super UI turns questions in a DeepSeek Harness reply into a form. Select one ans
 
 ## Install
 
-Requires DSH Desktop or Web `0.3.0-rc.5` up to any `0.3.x` release (declared below `0.4.0`, verified only on `0.3.0-rc.5`), a normal session that can send messages, and Web Crypto (localhost or HTTPS).
+Requires DSH Desktop or Web `0.3.0-rc.5` or newer (declared as `^0.3.0-rc.5 || ^0.4.0-rc.1`), a normal session that can send messages, Web Crypto (localhost or HTTPS), and React 18+ from the host (the form uses `useId` and `useSyncExternalStore`). Fully verified on `0.3.0-rc.5`; verified working on `0.4.0-rc.1`.
 
-- **Release package:** download `dsh-super-ui-<version>.tgz` from [Releases](../../releases) and pick it in DSH under *Plugins → Add plugin*, or run `dsh plugin --profile desktop add ./dsh-super-ui-0.1.0.tgz`.
+- **Release package:** download `dsh-super-ui-<version>.tgz` from [Releases](../../releases) and pick it in DSH under *Plugins → Add plugin*, or run `dsh plugin --profile desktop add ./dsh-super-ui-0.1.1.tgz`.
 - **Source folder:** in DSH, choose the folder that contains `package.json` under *Plugins → Add plugin* and keep the prebuilt `client.js`. The install links to that location; do not move it afterwards.
 
 No build step, API key or backend.

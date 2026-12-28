@@ -152,3 +152,29 @@ test('session and form separation, retry IDs survive a page reload', async () =>
   assert.notEqual(first, await engine.requestId('first',{...spec,id:'another'},'x'));
   assert.notEqual(first, await engine.requestId('first',spec,'y'));
 });
+
+test('text answers drop control and invisible characters but keep newlines and tabs', () => {
+  const { engine } = game();
+  const custom = engine.parse('{"id":"c","title":"需求","fields":[{"type":"text","label":"补充"}]}');
+  const store = engine.entry('first', custom);
+  store.change(0, 'a\u0000b\u200bc\u202ed\n第二行\ttab');
+  const summary = engine.describe(custom, store.snapshot().answers, t);
+  assert.doesNotMatch(summary.text, /[\u0000\u200b\u202e]/u);
+  assert.match(summary.text, /abcd\n  第二行\ttab/);
+});
+
+test('a submitted form stays submitted when old cache entries are evicted', async () => {
+  const engine = createEngine();
+  const spec = engine.parse(sample);
+  const store = engine.entry('first', spec);
+  store.change(2, '手绘风');
+  await transaction(store, () => receipt);
+  assert.equal(store.snapshot().phase, 'sent');
+  for (let i = 0; i < 120; i++) engine.entry('filler-' + i, engine.parse('{"id":"filler-' + i + '","template":"game"}'));
+  const again = engine.entry('first', spec);
+  assert.equal(again, store);
+  assert.equal(again.snapshot().phase, 'sent');
+  let calls = 0;
+  await transaction(again, () => { calls++; return receipt; });
+  assert.equal(calls, 0);
+});

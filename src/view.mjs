@@ -72,7 +72,7 @@ export function makePlugin(React, engine, cottage, css) {
     const onSend = () => store.submit({ allowed, running, send, t });
     return h('section', { className: 'if-reply', 'aria-labelledby': uid + '-heading', 'aria-busy': pending },
       h('style', null, css),
-      h('div', { id: uid + '-heading', className: 'if-title', role: 'heading', 'aria-level': 3 }, spec.title),
+      h('h3', { id: uid + '-heading', className: 'if-title' }, spec.title),
       h('fieldset', { className: 'if-fields', disabled: locked },
         ...spec.fields.map((f, i) => h(Question, { key: i, field: f, i, value: answers[i], uid, t, change: store.change }))),
       summary.filled > 0 && h('details', { className: 'if-preview' },
@@ -99,7 +99,13 @@ export function makePlugin(React, engine, cottage, css) {
         if (!spec) return h('div', { role: 'status' }, t(streaming ? 'loading' : 'invalid'));
         return h(Form, { ...props, spec, send, key: JSON.stringify([props.sessionId, spec]) });
       }
-      ctx.slots.inject(name, () => ctx.slots.register({ name, key: 'super-ui', id: 'dsh-super-ui/inline', locale: namespace }, Fence));
+      // A host without this slot, or one that refuses the registration, simply
+      // gets no inline forms; the plugin must never disturb the host's rendering.
+      const register = () => {
+        try { return ctx.slots.register({ name, key: 'super-ui', id: 'dsh-super-ui/inline', locale: namespace }, Fence); }
+        catch { return () => {}; }
+      };
+      try { ctx.slots.inject(name, register); } catch { /* the slot does not exist on this host */ }
     },
   };
 }

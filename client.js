@@ -22,6 +22,12 @@ function createEngine() {
     check(!/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u.test(s));
     return s.trim();
   }
+  // The invisible and control characters line() refuses, minus the newline and
+  // tab a text answer legitimately contains. Titles and options come from the
+  // model and are rejected outright; a text answer is user input, so it is
+  // cleaned instead — describe() runs during render and must never throw on
+  // what someone typed or pasted.
+  const hiddenInText = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/gu;
   function parse(code) {
     check(typeof code === 'string' && code.length <= 18000);
     const src = JSON.parse(code);
@@ -54,7 +60,7 @@ function createEngine() {
         value = f.options.filter(x => a.includes(x)).join(t('join'));
       } else if (f.type === 'text') {
         check(typeof a === 'string' && a.length <= 1200);
-        value = a.trim().replace(/\r?\n/g, '\n  ');
+        value = a.replace(hiddenInText, '').trim().replace(/\r?\n/g, '\n  ');
       } else {
         check(a === '' || f.options.includes(a));
         value = a;
@@ -123,7 +129,9 @@ function createEngine() {
     cache.set(key, value);
     if (cache.size > 100) {
       for (const [k, v] of cache) {
-        if (k !== key && !v.active()) cache.delete(k);
+        // A submitted form is never evicted: remounting it as editable would let
+        // the same card be sent a second time.
+        if (k !== key && !v.active() && v.snapshot().phase !== 'sent') cache.delete(k);
         if (cache.size <= 100) break;
       }
     }
@@ -274,7 +282,7 @@ function makePlugin(React, engine, cottage, css) {
     const onSend = () => store.submit({ allowed, running, send, t });
     return h('section', { className: 'if-reply', 'aria-labelledby': uid + '-heading', 'aria-busy': pending },
       h('style', null, css),
-      h('div', { id: uid + '-heading', className: 'if-title', role: 'heading', 'aria-level': 3 }, spec.title),
+      h('h3', { id: uid + '-heading', className: 'if-title' }, spec.title),
       h('fieldset', { className: 'if-fields', disabled: locked },
         ...spec.fields.map((f, i) => h(Question, { key: i, field: f, i, value: answers[i], uid, t, change: store.change }))),
       summary.filled > 0 && h('details', { className: 'if-preview' },
@@ -301,7 +309,13 @@ function makePlugin(React, engine, cottage, css) {
         if (!spec) return h('div', { role: 'status' }, t(streaming ? 'loading' : 'invalid'));
         return h(Form, { ...props, spec, send, key: JSON.stringify([props.sessionId, spec]) });
       }
-      ctx.slots.inject(name, () => ctx.slots.register({ name, key: 'super-ui', id: 'dsh-super-ui/inline', locale: namespace }, Fence));
+      // A host without this slot, or one that refuses the registration, simply
+      // gets no inline forms; the plugin must never disturb the host's rendering.
+      const register = () => {
+        try { return ctx.slots.register({ name, key: 'super-ui', id: 'dsh-super-ui/inline', locale: namespace }, Fence); }
+        catch { return () => {}; }
+      };
+      try { ctx.slots.inject(name, register); } catch { /* the slot does not exist on this host */ }
     },
   };
 }
