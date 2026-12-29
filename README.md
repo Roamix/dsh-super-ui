@@ -18,7 +18,7 @@
 
 - 选项渲染在 AI 回复正文中，与消息同宽、随对话滚动；不占用聊天输入框。
 - 提交直接投递到当前会话，不经过输入框的 `send()` 通道，无需再点发送。
-- AI 运行中可提交：以即时引导（steer）投递，在其下一步读取；空闲时作为普通消息立即处理。
+- AI 运行中可提交：回答会排进它当前的下一步，这次思考或操作一结束就被读到，不用等它先回复；空闲时作为普通消息立即处理。
 - 收到 DSH 接收回执后才显示「已提交」并锁定；失败重试复用同一请求标识，不会重复发送。
 - 发送前可预览将提交的内容。
 - 每组 1–12 题：单选、多选、图选、多行文本；可单独清除某题或整体重置。
@@ -34,9 +34,9 @@
 
 | 场景 | 行为 | 实现 |
 |---|---|---|
-| AI 正在思考 | 可直接点选并提交 | 不等待会话空闲；以 steer 投递 |
+| AI 正在思考 | 可直接点选并提交 | 不等待会话空闲；排进它当前的下一步 |
 | AI 正在输出回答 | 可随时提交 | 回复流式输出时，内容完整的选项块即可操作 |
-| AI 正在执行任务 | 可提交新需求 | steer 消息在其下一个可处理步骤被读取 |
+| AI 正在执行任务 | 可提交新需求 | 它在下一步开始时读到你的回答 |
 | AI 空闲 | 提交后直接开始处理 | 作为普通消息投递 |
 | 输入框已有文字 | 保留原有文字 | 不读取、不改写输入框；选择作为新消息发送 |
 | 提交成功 | 显示「已提交」，防止重复 | 收到回执后锁定；重试复用同一请求标识 |
@@ -52,11 +52,13 @@
 
 ## 使用
 
-在会话中：
+AI 有拿不准的事、主动把方案摆出来让你点选时会用到它；你说「给我几个方案，供我选择」时也一样。如果它默认用了 DSH 自带的提问界面，补一句「用 super-ui」就行，例如：
 
-> 把需要我决定的问题和选项铺在回复里让我选，先不要开始开发。
+> 用 super-ui 给我几个方案，供我选择。
 
-插件会向 AI 注册 `super-ui` 技能，说明何时输出选项及其 JSON 格式。选完后可展开「查看将发送的内容」预览，再点「统一提交」。收到回执后按钮变为「已提交」并锁定；需要更改时让 AI 重新生成一组选项。
+装上插件后，AI 会多一份名叫 `super-ui` 的技能说明，告诉它什么时候该把问题做成选项、选项要写成什么格式。于是它在回复里写一段约定格式的 JSON，插件就显示成可点的选项和输入框。
+
+点选后直接点「统一提交」；想先核对会发出什么，就展开「查看将发送的内容」。会话收到这条消息后，按钮变成「已提交」并锁住，防止重复发送。想改答案时，让 AI 重新生成一组选项再选。
 
 ### 交互示例
 
@@ -84,7 +86,7 @@ AI 在回复中输出语言标记为 `super-ui` 的围栏块，内容为严格 J
 
 ## 限制
 
-- AI 忙碌时按 steer 投递，在其下一步读取；已经开始的一次模型调用不会被改写。「已提交」表示会话已收到消息，不表示 AI 已理解或执行。
+- AI 忙碌时提交的回答会立刻排进它当前的下一步：正在进行的这次思考或操作一结束、下一步开始时就被读到，不用等它先回复你。它正在生成的那一次模型请求无法中途改写；读到之后是否照做，取决于模型本身。
 - 只有点击才会发送；状态仅保存在内存，刷新后不恢复。
 - 不读取或改写输入框，不访问磁盘、历史记录或网络。提交的内容会成为会话中的普通用户消息，请勿填写密码或密钥；本插件不是授权或凭证确认机制。
 - 不支持向子智能体转发、外部图片、隐藏命令或自动提交。
@@ -122,9 +124,9 @@ Super UI turns questions in a DeepSeek Harness reply into a form. Select one ans
 
 | Scenario | Behaviour | Implementation |
 |---|---|---|
-| The agent is thinking | Pick and submit right away | Never waits for an idle session; delivered as steer |
+| The agent is thinking | Pick and submit right away | Never waits for an idle session; queued for its current next step |
 | The agent is streaming an answer | Submit at any time | A complete choices block is interactive while the rest streams |
-| The agent is running a task | Send new requirements | The steer message is read at the agent's next processable step |
+| The agent is running a task | Send new requirements | The agent reads your answers when its next step starts |
 | The agent is idle | Processing starts right away | Delivered as a normal message |
 | The composer has text | Existing text is kept | The composer is never read or rewritten; picks go out as a new message |
 | Submission succeeds | *Submitted* appears; duplicates blocked | Locks after the receipt; retries reuse the same request id |
@@ -140,11 +142,13 @@ No build step, API key or backend.
 
 ## Use
 
-In a session:
+It is used when the assistant is unsure and lays out options for you to pick, or when you ask for a few options to choose from. If it falls back to DSH's built-in question UI, just add `super-ui`, for example:
 
-> Lay out whatever you need me to decide as choices in your reply before you start.
+> Use super-ui to give me a few options to choose from.
 
-The plugin registers a `super-ui` skill that tells the assistant when to emit choices and in what JSON format. Pick your answers, optionally expand *Preview message*, then click *Submit answers*. The button turns to *Submitted* and locks once the receipt arrives; ask the assistant for a new set to change a pick.
+The plugin gives the assistant a `super-ui` skill description that explains when to turn questions into choices and what format to write them in. The assistant writes the choices as a JSON block in its reply, and the plugin renders that block as clickable options and inputs.
+
+Pick your answers and click *Submit answers*; to check what will be sent first, expand *Preview message*. Once the session receives the message, the button turns to *Submitted* and locks to prevent duplicates. To change a pick, ask the assistant to generate a new set of choices.
 
 ## Define choices
 
@@ -164,7 +168,7 @@ Schema: `id` is 1–64 characters (letters, digits, `_`, `-`), fresh for every n
 
 ## Limits
 
-- While the agent is busy, picks are delivered as steer and read at its next step; a model call already in flight is not rewritten. *Submitted* means the session accepted the message, not that the agent understood or acted on it.
+- While the agent is busy, submitted answers are queued for its current next step: the agent reads them as soon as that step starts, without waiting for a reply first. The model request already being generated cannot be rewritten mid-flight; whether the agent acts on your answers is up to the model.
 - Only a click sends; state lives in memory and resets on reload.
 - The composer is never read or changed; the plugin touches no disk, history or network. Submissions become ordinary user messages in the session — never type passwords or keys. This is not an approval or credential mechanism.
 - Not supported: forwarding to subagents, external images, hidden commands, automatic submission.
